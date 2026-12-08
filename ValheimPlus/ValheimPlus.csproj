@@ -1,326 +1,114 @@
-﻿<?xml version="1.0" encoding="utf-8"?>
-<Project ToolsVersion="15.0" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
-  <Import Project="$(MSBuildExtensionsPath)\$(MSBuildToolsVersion)\Microsoft.Common.props" Condition="Exists('$(MSBuildExtensionsPath)\$(MSBuildToolsVersion)\Microsoft.Common.props')" />
+﻿<Project Sdk="Microsoft.NET.Sdk">
+  <!--
+    Builds on Windows, Linux and macOS with the .NET SDK (`dotnet build`).
+    Set the VALHEIM_INSTALL environment variable to the Valheim folder (the one holding valheim_Data),
+    with BepInExPack_Valheim installed into it. Game assemblies are publicized at build time.
+  -->
   <PropertyGroup>
-    <Configuration Condition=" '$(Configuration)' == '' ">Debug</Configuration>
-    <Platform Condition=" '$(Platform)' == '' ">AnyCPU</Platform>
-    <ProjectGuid>{2A837100-A030-4D0C-BFFB-B38356118D9A}</ProjectGuid>
-    <OutputType>Library</OutputType>
-    <AppDesignerFolder>Properties</AppDesignerFolder>
-    <RootNamespace>ValheimPlus</RootNamespace>
+    <TargetFramework>net48</TargetFramework>
     <AssemblyName>ValheimPlus</AssemblyName>
-    <TargetFrameworkVersion>v4.8</TargetFrameworkVersion>
-    <FileAlignment>512</FileAlignment>
-    <Deterministic>true</Deterministic>
-    <NuGetPackageImportStamp>
-    </NuGetPackageImportStamp>
-    <TargetFrameworkProfile />
+    <RootNamespace>ValheimPlus</RootNamespace>
     <LangVersion>9</LangVersion>
-  </PropertyGroup>
-  <PropertyGroup Condition=" '$(Configuration)|$(Platform)' == 'Debug|AnyCPU' ">
-    <DebugSymbols>true</DebugSymbols>
-    <DebugType>full</DebugType>
-    <Optimize>false</Optimize>
-    <OutputPath>bin\Debug\</OutputPath>
-    <DefineConstants>DEBUG;TRACE</DefineConstants>
-    <ErrorReport>prompt</ErrorReport>
-    <WarningLevel>4</WarningLevel>
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
-    <Prefer32Bit>false</Prefer32Bit>
+    <Deterministic>true</Deterministic>
+    <Nullable>disable</Nullable>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <!-- Assembly attributes live in Properties/AssemblyInfo.cs, driven by ValheimPlusPlugin.NumericVersion. -->
+    <GenerateAssemblyInfo>false</GenerateAssemblyInfo>
+    <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
+    <AutoGenerateBindingRedirects>false</AutoGenerateBindingRedirects>
+    <!-- The game's netstandard.dll and the reference pack's facade overlap; the game's one wins. -->
+    <MSBuildWarningsAsMessages>$(MSBuildWarningsAsMessages);MSB3243;MSB3277</MSBuildWarningsAsMessages>
+
+    <ValheimInstall Condition="'$(ValheimInstall)' == ''">$(VALHEIM_INSTALL)</ValheimInstall>
+    <ManagedDir>$(ValheimInstall)/valheim_Data/Managed</ManagedDir>
+    <BepInExCoreDir>$(ValheimInstall)/BepInEx/core</BepInExCoreDir>
   </PropertyGroup>
-  <PropertyGroup Condition=" '$(Configuration)|$(Platform)' == 'Release|AnyCPU' ">
-    <DebugType>pdbonly</DebugType>
-    <Optimize>true</Optimize>
-    <OutputPath>bin\Release\</OutputPath>
-    <DefineConstants>TRACE</DefineConstants>
-    <ErrorReport>prompt</ErrorReport>
-    <WarningLevel>4</WarningLevel>
-    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
-    <Prefer32Bit>false</Prefer32Bit>
+
+  <PropertyGroup Condition="'$(Configuration)' == 'Debug'">
+    <DefineConstants>$(DefineConstants);DEBUG;TRACE</DefineConstants>
   </PropertyGroup>
+
+  <!-- pdb2mdb (Windows only, below) needs a Windows PDB; elsewhere, portable PDBs are all that can be made. -->
+  <PropertyGroup>
+    <DebugType Condition="$([MSBuild]::IsOSPlatform('Windows'))">full</DebugType>
+    <DebugType Condition="!$([MSBuild]::IsOSPlatform('Windows'))">portable</DebugType>
+  </PropertyGroup>
+
+  <Target Name="CheckValheimInstall" BeforeTargets="ResolveAssemblyReferences;PrepareForBuild">
+    <Error Condition="'$(ValheimInstall)' == ''" Text="Set the VALHEIM_INSTALL environment variable to your Valheim install folder." />
+    <Error Condition="!Exists('$(ManagedDir)/assembly_valheim.dll')" Text="No game assemblies at '$(ManagedDir)'. Check VALHEIM_INSTALL." />
+    <Error Condition="!Exists('$(BepInExCoreDir)/BepInEx.dll')" Text="No BepInEx at '$(BepInExCoreDir)'. Install BepInExPack_Valheim into '$(ValheimInstall)'." />
+  </Target>
+
   <ItemGroup>
-    <Reference Include="netstandard, Version=2.1.0.0, Culture=neutral, processorArchitecture=MSIL" >
-      <HintPath>$(VALHEIM_INSTALL)\valheim_Data\Managed\netstandard.dll</HintPath>
+    <PackageReference Include="BepInEx.AssemblyPublicizer.MSBuild" Version="0.4.3" PrivateAssets="all" />
+    <PackageReference Include="ILRepack.Lib.MSBuild.Task" Version="2.0.48" PrivateAssets="all" />
+    <PackageReference Include="ini-parser" Version="2.5.2" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- Game assemblies, publicized at build time so private members can be used. -->
+    <Reference Include="assembly_valheim" Publicize="true">
+      <HintPath>$(ManagedDir)/assembly_valheim.dll</HintPath>
+      <Private>false</Private>
     </Reference>
-    <Reference Include="0Harmony, Version=2.10.0.0, Culture=neutral, processorArchitecture=MSIL">
-      <HintPath>..\packages\HarmonyX.2.10.0\lib\net45\0Harmony.dll</HintPath>
+    <Reference Include="assembly_utils" Publicize="true">
+      <HintPath>$(ManagedDir)/assembly_utils.dll</HintPath>
+      <Private>false</Private>
     </Reference>
-    
-    <Reference Include="assembly_guiutils_publicized">
-      <HintPath>$(VALHEIM_INSTALL)\valheim_Data\Managed\publicized_assemblies\assembly_guiutils_publicized.dll</HintPath>
-    </Reference>
-    <Reference Include="assembly_utils_publicized">
-      <HintPath>$(VALHEIM_INSTALL)\valheim_Data\Managed\publicized_assemblies\assembly_utils_publicized.dll</HintPath>
-    </Reference>
-    <Reference Include="assembly_valheim_publicized">
-      <HintPath>$(VALHEIM_INSTALL)\valheim_Data\Managed\publicized_assemblies\assembly_valheim_publicized.dll</HintPath>
-    </Reference>
-    
-    <Reference Include="BepInEx, Version=5.4.5.0, Culture=neutral, processorArchitecture=MSIL">
-      <SpecificVersion>False</SpecificVersion>
-      <HintPath>$(VALHEIM_INSTALL)\BepInEx\core\BepInEx.dll</HintPath>
-    </Reference>
-    
-    <Reference Include="INIFileParser, Version=2.5.2.0, Culture=neutral, PublicKeyToken=79af7b307b65cf3c, processorArchitecture=MSIL">
-      <HintPath>..\packages\ini-parser.2.5.2\lib\net20\INIFileParser.dll</HintPath>
+    <Reference Include="assembly_guiutils" Publicize="true">
+      <HintPath>$(ManagedDir)/assembly_guiutils.dll</HintPath>
+      <Private>false</Private>
     </Reference>
 
-    <Reference Include="PlayFab, Version=0.0.0.0, Culture=neutral, PublicKeyToken=null">
-      <HintPath>$(VALHEIM_INSTALL)\valheim_Data\Managed\PlayFab.dll</HintPath>
+    <!-- BepInEx and the HarmonyX it ships. -->
+    <Reference Include="BepInEx">
+      <HintPath>$(BepInExCoreDir)/BepInEx.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+    <Reference Include="0Harmony">
+      <HintPath>$(BepInExCoreDir)/0Harmony.dll</HintPath>
+      <Private>false</Private>
     </Reference>
 
-    <Reference Include="PlayFabParty, Version=0.0.0.0, Culture=neutral, PublicKeyToken=null">
-      <HintPath>$(VALHEIM_INSTALL)\valheim_Data\Managed\PlayFabParty.dll</HintPath>
+    <!-- Merged into ValheimPlus.dll by ILRepack. -->
+    <Reference Include="ServerSync">
+      <HintPath>../libraries/ServerSync.dll</HintPath>
     </Reference>
 
-    <Reference Include="ServerSync, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null">
-      <HintPath>..\libraries\ServerSync.dll</HintPath>
-    </Reference>
-
-    <Reference Include="Splatform, Version=0.0.0.0, Culture=neutral, processorArchitecture=MSIL">
-      <SpecificVersion>False</SpecificVersion>
-      <HintPath>$(VALHEIM_INSTALL)\valheim_Data\Managed\Splatform.dll</HintPath>
-    </Reference>
-
-    <Reference Include="System" />
-    <Reference Include="System.Core" />
     <Reference Include="System.Net.Http" />
-    
-    <Reference Include="Unity.TextMeshPro">
-      <HintPath>$(VALHEIM_INSTALL)\valheim_Data\Managed\Unity.TextMeshPro.dll</HintPath>
-    </Reference>
-    
-    <Reference Include="UnityEngine, Version=0.0.0.0, Culture=neutral, processorArchitecture=MSIL">
-      <SpecificVersion>False</SpecificVersion>
-      <HintPath>$(VALHEIM_INSTALL)\valheim_Data\Managed\UnityEngine.dll</HintPath>
-    </Reference>
-    <Reference Include="UnityEngine.AnimationModule, Version=0.0.0.0, Culture=neutral, processorArchitecture=MSIL">
-      <SpecificVersion>False</SpecificVersion>
-      <HintPath>$(VALHEIM_INSTALL)\valheim_Data\Managed\UnityEngine.AnimationModule.dll</HintPath>
-    </Reference>
-    <Reference Include="UnityEngine.AssetBundleModule, Version=0.0.0.0, Culture=neutral, processorArchitecture=MSIL">
-      <SpecificVersion>False</SpecificVersion>
-      <HintPath>$(VALHEIM_INSTALL)\valheim_Data\Managed\UnityEngine.AssetBundleModule.dll</HintPath>
-    </Reference>
-    <Reference Include="UnityEngine.AudioModule, Version=0.0.0.0, Culture=neutral, processorArchitecture=MSIL">
-      <SpecificVersion>False</SpecificVersion>
-      <HintPath>$(VALHEIM_INSTALL)\valheim_Data\Managed\UnityEngine.AudioModule.dll</HintPath>
-    </Reference>
-    <Reference Include="UnityEngine.CoreModule, Version=0.0.0.0, Culture=neutral, processorArchitecture=MSIL">
-      <SpecificVersion>False</SpecificVersion>
-      <HintPath>$(VALHEIM_INSTALL)\valheim_Data\Managed\UnityEngine.CoreModule.dll</HintPath>
-    </Reference>
-    <Reference Include="UnityEngine.ImageConversionModule">
-      <HintPath>$(VALHEIM_INSTALL)\valheim_Data\Managed\UnityEngine.ImageConversionModule.dll</HintPath>
-    </Reference>
-    <Reference Include="UnityEngine.InputLegacyModule, Version=0.0.0.0, Culture=neutral, processorArchitecture=MSIL">
-      <SpecificVersion>False</SpecificVersion>
-      <HintPath>$(VALHEIM_INSTALL)\valheim_Data\Managed\UnityEngine.InputLegacyModule.dll</HintPath>
-    </Reference>
-    <Reference Include="UnityEngine.ParticleSystemModule, Version=0.0.0.0, Culture=neutral, processorArchitecture=MSIL">
-      <SpecificVersion>False</SpecificVersion>
-      <HintPath>$(VALHEIM_INSTALL)\valheim_Data\Managed\UnityEngine.ParticleSystemModule.dll</HintPath>
-    </Reference>
-    <Reference Include="UnityEngine.PhysicsModule, Version=0.0.0.0, Culture=neutral, processorArchitecture=MSIL">
-      <SpecificVersion>False</SpecificVersion>
-      <HintPath>$(VALHEIM_INSTALL)\valheim_Data\Managed\UnityEngine.PhysicsModule.dll</HintPath>
-    </Reference>
-    <Reference Include="UnityEngine.TextRenderingModule, Version=0.0.0.0, Culture=neutral, processorArchitecture=MSIL">
-      <SpecificVersion>False</SpecificVersion>
-      <HintPath>$(VALHEIM_INSTALL)\valheim_Data\Managed\UnityEngine.TextRenderingModule.dll</HintPath>
-    </Reference>
-    <Reference Include="UnityEngine.UI, Version=1.0.0.0, Culture=neutral, processorArchitecture=MSIL">
-      <SpecificVersion>False</SpecificVersion>
-      <HintPath>$(VALHEIM_INSTALL)\valheim_Data\Managed\UnityEngine.UI.dll</HintPath>
-    </Reference>
   </ItemGroup>
+
   <ItemGroup>
-    <Compile Include="AdvancedBuildingMode.cs" />
-    <Compile Include="AdvancedEditingMode.cs" />
-    <Compile Include="Configurations\Sections\BedConfiguration.cs" />
-    <Compile Include="Configurations\Sections\BrightnessConfiguration.cs" />
-    <Compile Include="Configurations\Sections\ChatConfiguration.cs" />
-    <Compile Include="Configurations\Sections\EggConfiguration.cs" />
-    <Compile Include="Configurations\Sections\EitrRefineryConfiguration.cs" />
-    <Compile Include="Configurations\Sections\HealthUsageConfiguration.cs" />
-    <Compile Include="Configurations\Sections\EitrUsageConfiguration.cs" />
-    <Compile Include="Configurations\Sections\GameClockConfiguration.cs" />
-    <Compile Include="Configurations\Sections\HotTubConfiguration.cs" />
-    <Compile Include="Configurations\Sections\LootDropConfiguration.cs" />
-    <Compile Include="Configurations\Sections\MonsterProjectileConfiguration.cs" />
-    <Compile Include="Configurations\Sections\DemisterConfiguration.cs" />
-    <Compile Include="Configurations\Sections\OvenConfiguration.cs" />
-    <Compile Include="Configurations\Sections\PlayerProjectileConfiguration.cs" />
-    <Compile Include="Configurations\Sections\CraftFromChestConfiguration.cs" />
-    <Compile Include="Configurations\Sections\FirstPersonConfiguration.cs" />
-    <Compile Include="Configurations\Sections\ArmorConfiguration.cs" />
-    <Compile Include="Configurations\Sections\DurabilityConfiguration.cs" />
-    <Compile Include="Configurations\Sections\PickableConfiguration.cs" />
-    <Compile Include="Configurations\Sections\ProcreationConfiguration.cs" />
-    <Compile Include="Configurations\Sections\SapCollectorConfiguration.cs" />
-    <Compile Include="Configurations\Sections\ShieldGeneratorConfiguration.cs" />
-    <Compile Include="Configurations\Sections\ShipConfiguration.cs" />
-    <Compile Include="Configurations\Sections\SmelterConfiguration.cs" />
-    <Compile Include="Configurations\Sections\FreePlacementRotationConfiguration.cs" />
-    <Compile Include="Configurations\Sections\GatherConfiguration.cs" />
-    <Compile Include="Configurations\Sections\ShieldConfiguration.cs" />
-    <Compile Include="Configurations\Sections\SpinningWheelConfiguration.cs" />
-    <Compile Include="Configurations\Sections\TameableConfiguration.cs" />
-    <Compile Include="Configurations\Sections\WindmillConfiguration.cs" />
-    <Compile Include="Configurations\Sections\WispSpawnerConfiguration.cs" />
-    <Compile Include="FirstPerson\VPlusFirstPerson.cs" />
-    <Compile Include="FreePlacementRotation.cs" />
-    <Compile Include="GameClasses\Bed.cs" />
-    <Compile Include="GameClasses\Beehive.cs" />
-    <Compile Include="Configurations\BaseConfig.cs" />
-    <Compile Include="Configurations\BepInExConfig.cs" />
-    <Compile Include="Configurations\ConfigSyncGlue.cs" />
-    <Compile Include="Configurations\Configuration.cs" />
-    <Compile Include="Configurations\ConfigurationExtra.cs" />
-    <Compile Include="Configurations\ConfigurationManagerAttributes.cs" />
-    <Compile Include="Configurations\ConfigurationManagerWatcher.cs" />
-    <Compile Include="Configurations\Sections\AdvancedBuildingModeConfiguration.cs" />
-    <Compile Include="Configurations\Sections\AdvancedEditingModeConfiguration.cs" />
-    <Compile Include="Configurations\Sections\AdrenalineConfiguration.cs" />
-    <Compile Include="Configurations\Sections\BeehiveConfiguration.cs" />
-    <Compile Include="Configurations\Sections\BuildingConfiguration.cs" />
-    <Compile Include="Configurations\Sections\GridAlignmentConfiguration.cs" />
-    <Compile Include="Configurations\Sections\FermenterConfiguration.cs" />
-    <Compile Include="Configurations\Sections\FoodConfiguration.cs" />
-    <Compile Include="Configurations\Sections\FrigidKilnConfiguration.cs" />
-    <Compile Include="Configurations\Sections\FrostFoundryConfiguration.cs" />
-    <Compile Include="Configurations\Sections\FurnaceConfiguration.cs" />
-    <Compile Include="Configurations\Sections\GameConfiguration.cs" />
-    <Compile Include="Configurations\Sections\HotkeyConfiguration.cs" />
-    <Compile Include="Configurations\Sections\ItemsConfiguration.cs" />
-    <Compile Include="Configurations\Sections\InventoryConfiguration.cs" />
-    <Compile Include="Configurations\Sections\KilnConfiguration.cs" />
-    <Compile Include="Configurations\Sections\MapConfiguration.cs" />
-    <Compile Include="Configurations\Sections\PlayerConfiguration.cs" />
-    <Compile Include="Configurations\Sections\ServerConfiguration.cs" />
-    <Compile Include="Configurations\Sections\FireSourceConfiguration.cs" />
-    <Compile Include="Configurations\Sections\TimeConfiguration.cs" />
-    <Compile Include="Configurations\Sections\WagonConfiguration.cs" />
-    <Compile Include="Configurations\Sections\WardConfiguration.cs" />
-    <Compile Include="Configurations\Sections\StructuralIntegrityConfiguration.cs" />
-    <Compile Include="Configurations\Sections\HudConfiguration.cs" />
-    <Compile Include="Configurations\Sections\ExperienceConfiguration.cs" />
-    <Compile Include="Configurations\Sections\CameraConfiguration.cs" />
-    <Compile Include="Configurations\Sections\WorkbenchConfiguration.cs" />
-    <Compile Include="Configurations\Sections\StaminaUsageConfiguration.cs" />
-    <Compile Include="Configurations\Sections\StaminaConfiguration.cs" />
-    <Compile Include="Configurations\Sections\TurretConfiguration.cs" />
-    <Compile Include="Configurations\Sections\AutoStackConfiguration.cs" />
-    <Compile Include="GameClasses\Character.cs" />
-    <Compile Include="GameClasses\CharacterDrop.cs" />
-    <Compile Include="GameClasses\Demister.cs" />
-    <Compile Include="GameClasses\EggGrow.cs" />
-    <Compile Include="GameClasses\Growup.cs" />
-    <Compile Include="GameClasses\InventoryGrid.cs" />
-    <Compile Include="GameClasses\LuredWisp.cs" />
-    <Compile Include="GameClasses\Menu.cs" />
-    <Compile Include="GameClasses\PickableItem.cs" />
-    <Compile Include="GameClasses\PlayerProfile.cs" />
-    <Compile Include="GameClasses\Procreation.cs" />
-    <Compile Include="GameClasses\Recipe.cs" />
-    <Compile Include="GameClasses\SapCollector.cs" />
-    <Compile Include="GameClasses\SEMan.cs" />
-    <Compile Include="GameClasses\ShieldGenerator.cs" />
-    <Compile Include="GameClasses\Ship.cs" />
-    <Compile Include="GameClasses\Talker.cs" />
-    <Compile Include="GameClasses\Trader.cs" />
-    <Compile Include="GameClasses\Turret.cs" />
-    <Compile Include="GameClasses\Container.cs" />
-    <Compile Include="GameClasses\CookingStation.cs" />
-    <Compile Include="GameClasses\DropTable.cs" />
-    <Compile Include="GameClasses\FejdStartup.cs" />
-    <Compile Include="GameClasses\Fireplace.cs" />
-    <Compile Include="GameClasses\GameCamera.cs" />
-    <Compile Include="GameClasses\Chat.cs" />
-    <Compile Include="GameClasses\ZPlayFabMatchmaking.cs" />
-    <Compile Include="GameClasses\WispSpawner.cs" />
-    <Compile Include="RPC\VPlusMapPinSync.cs" />
-    <Compile Include="UI\HotkeyBar.cs" />
-    <Compile Include="GameClasses\Hud.cs" />
-    <Compile Include="GameClasses\EventSystem.cs" />
-    <Compile Include="GameClasses\MonsterAI.cs" />
-    <Compile Include="GameClasses\Pickable.cs" />
-    <Compile Include="GameClasses\Settings.cs" />
-    <Compile Include="GameClasses\SE_Rested.cs" />
-    <Compile Include="GameClasses\Piece.cs" />
-    <Compile Include="GameClasses\StationExtension.cs" />
-    <Compile Include="GameClasses\Attack.cs" />
-    <Compile Include="GameClasses\Tameable.cs" />
-    <Compile Include="GameClasses\TeleportWorld.cs" />
-    <Compile Include="GameClasses\Humanoid.cs" />
-    <Compile Include="RPC\VPlusAck.cs" />
-    <Compile Include="Utility\GameObjectAssistant.cs" />
-    <Compile Include="Utility\InventoryAssistant.cs" />
-    <Compile Include="Utility\ListExtensions.cs" />
-    <Compile Include="Utility\PatchLog.cs" />
-    <Compile Include="Utility\RPCQueue.cs" />
-    <Compile Include="Utility\ZPackageExtensions.cs" />
-    <Compile Include="ValheimPlus.cs" />
-    <Compile Include="GameClasses\Fermenter.cs" />
-    <Compile Include="GameClasses\Inventory.cs" />
-    <Compile Include="GameClasses\Console.cs" />
-    <Compile Include="GameClasses\ZNet.cs" />
-    <Compile Include="GameClasses\Skills.cs" />
-    <Compile Include="GameClasses\ItemDrop.cs" />
-    <Compile Include="GameClasses\Player.cs" />
-    <Compile Include="Properties\AssemblyInfo.cs" />
-    <Compile Include="GameClasses\Game.cs" />
-    <Compile Include="GameClasses\SteamGameServer.cs" />
-    <Compile Include="RPC\VPlusMapSync.cs" />
-    <Compile Include="GameClasses\Minimap.cs" />
-    <Compile Include="GameClasses\Smelter.cs" />
-    <Compile Include="Utility\HttpHelper.cs" />
-    <Compile Include="GameClasses\Vagon.cs" />
-    <Compile Include="GameClasses\WearNTear.cs" />
-    <Compile Include="GameClasses\EnvMan.cs" />
-    <Compile Include="GameClasses\Ward.cs" />
-    <Compile Include="GameClasses\InventoryGUI.cs" />
-    <Compile Include="GameClasses\CraftingStation.cs" />
-    <Compile Include="Utility\Helper.cs" />
-    <Compile Include="Utility\ZNetExtensions.cs" />
-    <Compile Include="VPlusDataObjects.cs" />
-    <Compile Include="GameClasses\Terminal.cs" />
+    <GameReference Include="netstandard;PlayFab;PlayFabParty;Splatform;Unity.TextMeshPro;UnityEngine;UnityEngine.AnimationModule;UnityEngine.AssetBundleModule;UnityEngine.AudioModule;UnityEngine.CoreModule;UnityEngine.ImageConversionModule;UnityEngine.InputLegacyModule;UnityEngine.ParticleSystemModule;UnityEngine.PhysicsModule;UnityEngine.TextRenderingModule;UnityEngine.UI" />
+    <Reference Include="@(GameReference)">
+      <HintPath>$(ManagedDir)/%(Identity).dll</HintPath>
+      <Private>false</Private>
+    </Reference>
   </ItemGroup>
+
   <ItemGroup>
-    <Content Include="ILRepack.targets" />
+    <None Update="ILRepack.targets" CopyToOutputDirectory="Never" />
   </ItemGroup>
-  <ItemGroup>
-    <None Include="app.config" />
-    <None Include="packages.config" />
-  </ItemGroup>
-  <Import Project="$(MSBuildToolsPath)\Microsoft.CSharp.targets" />
-  <Target Name="CopyFiles" AfterTargets="PostBuildEvent">
+
+  <Target Name="CopyFiles" AfterTargets="ILRepacker">
     <PropertyGroup>
-      <Dest>$(VALHEIM_INSTALL)/BepInEx/plugins</Dest>
+      <Dest>$(ValheimInstall)/BepInEx/plugins</Dest>
       <!-- Plugins folder of the docker-compose server (./valheim/server mount); override with VALHEIM_SERVER_PLUGINS. -->
       <ServerDest Condition="'$(VALHEIM_SERVER_PLUGINS)' != ''">$(VALHEIM_SERVER_PLUGINS)</ServerDest>
-      <ServerDest Condition="'$(VALHEIM_SERVER_PLUGINS)' == ''">$(SolutionDir)valheim\server\BepInEx\plugins</ServerDest>
+      <ServerDest Condition="'$(VALHEIM_SERVER_PLUGINS)' == ''">$(MSBuildProjectDirectory)/../valheim/server/BepInEx/plugins</ServerDest>
     </PropertyGroup>
     <Copy SourceFiles="$(TargetPath)" DestinationFolder="$(Dest)" />
     <Copy SourceFiles="$(TargetDir)ValheimPlus.pdb" DestinationFolder="$(Dest)" />
     <Copy SourceFiles="$(TargetDir)ValheimPlus.dll.config" DestinationFolder="$(Dest)" />
-    <!-- Even with an updated version of pdb2mdb that runs under the Mono runtime, 
-    Mono 5 uses Roslyn compiler which produces portable PDBs only, these don't work with pdb2mdb.
-    There doesn't seem to be a way to generate MDBs on Linux or OSX,
-    so don't attempt to generate MDBs if build platform is not Windows. -->
-    <Exec Condition="$([MSBuild]::IsOSPlatform('Windows'))" Command="&quot;$(SolutionDir)resources\tools\pdb2mdb.exe&quot; &quot;$(TargetPath)&quot;" />
+    <!-- Mono needs MDB symbols for line numbers, and pdb2mdb only runs on Windows. -->
+    <Exec Condition="$([MSBuild]::IsOSPlatform('Windows'))" Command="&quot;$(MSBuildProjectDirectory)/../resources/tools/pdb2mdb.exe&quot; &quot;$(TargetPath)&quot;" />
     <Copy Condition="$([MSBuild]::IsOSPlatform('Windows'))" SourceFiles="$(TargetDir)ValheimPlus.dll.mdb" DestinationFolder="$(Dest)" />
     <Message Condition="!Exists('$(ServerDest)')" Importance="high" Text="Docker server plugins folder '$(ServerDest)' not found, skipping server copy." />
     <Copy Condition="Exists('$(ServerDest)')" SourceFiles="$(TargetPath)" DestinationFolder="$(ServerDest)" />
     <Copy Condition="Exists('$(ServerDest)')" SourceFiles="$(TargetDir)ValheimPlus.pdb" DestinationFolder="$(ServerDest)" />
     <Copy Condition="Exists('$(ServerDest)')" SourceFiles="$(TargetDir)ValheimPlus.dll.config" DestinationFolder="$(ServerDest)" />
     <Copy Condition="Exists('$(ServerDest)') And $([MSBuild]::IsOSPlatform('Windows'))" SourceFiles="$(TargetDir)ValheimPlus.dll.mdb" DestinationFolder="$(ServerDest)" />
-  </Target>
-  <Import Project="..\packages\ILRepack.Lib.MSBuild.Task.2.0.33\build\ILRepack.Lib.MSBuild.Task.targets" Condition="Exists('..\packages\ILRepack.Lib.MSBuild.Task.2.0.33\build\ILRepack.Lib.MSBuild.Task.targets')" />
-  <Target Name="EnsureNuGetPackageBuildImports" BeforeTargets="PrepareForBuild">
-    <PropertyGroup>
-      <ErrorText>This project references NuGet package(s) that are missing on this computer. Use NuGet Package Restore to download them.  For more information, see http://go.microsoft.com/fwlink/?LinkID=322105. The missing file is {0}.</ErrorText>
-    </PropertyGroup>
-    <Error Condition="!Exists('..\packages\ILRepack.Lib.MSBuild.Task.2.0.33\build\ILRepack.Lib.MSBuild.Task.targets')" Text="$([System.String]::Format('$(ErrorText)', '..\packages\ILRepack.Lib.MSBuild.Task.2.0.33\build\ILRepack.Lib.MSBuild.Task.targets'))" />
   </Target>
 </Project>
