@@ -18,6 +18,7 @@ BEPINEXPACK_VALHEIM_DOWNLOAD_URL="https://gcdn.thunderstore.io/live/repository/p
 PLUGINS_DIR="$BEPINEXPACK_VALHEIM_TEMP_DIR/BepInExPack_Valheim/BepInEx/plugins"
 VALHEIM_PLUS_DLL_DESTINATION="$PLUGINS_DIR/ValheimPlus.dll"
 VALHEIM_PLUS_DLL_DESTINATION_RENAMED="$PLUGINS_DIR/ValheimPlus${GITHUB_OWNER}.dll"
+GAME_VERSION=$(grep "TargetGameVersion = new(" ValheimPlus/ValheimPlus.cs | sed -E 's/.*new\(([0-9]+), *([0-9]+), *([0-9]+)\).*/\1.\2.\3/')
 YELLOW='\033[0;33m'
 RED='\033[0;31m'
 NC='\033[0m' # No Color
@@ -36,7 +37,6 @@ fi
 # Start the release notes that publish_release.py reads, unless they already exist.
 RELEASE_NOTES="release-notes/$VERSION.md"
 if [ ! -f "$RELEASE_NOTES" ]; then
-    GAME_VERSION=$(grep "TargetGameVersion = new(" ValheimPlus/ValheimPlus.cs | sed -E 's/.*new\(([0-9]+), *([0-9]+), *([0-9]+)\).*/\1.\2.\3/')
     mkdir -p "release-notes"
     cat <<EOF > "$RELEASE_NOTES"
 # Install
@@ -150,6 +150,13 @@ mv "$VALHEIM_PLUS_DLL_DESTINATION_RENAMED" "$VALHEIM_PLUS_DLL_DESTINATION"
 
 cp "$OUTPUT_DIR/WindowsServer.zip" "$OUTPUT_DIR/WindowsClient.zip"
 cp "$OUTPUT_DIR/WindowsServer.tar.gz" "$OUTPUT_DIR/WindowsClient.tar.gz"
+
+# Windows frozen-client setup script, defaulting to this release and its game version.
+# Its -ExpectedBuildId default (the game client's Steam build) is updated by hand in the script.
+sed -e "s|^\(\s*\[string\]\$Version = \)\"[^\"]*\"|\1\"$VERSION\"|" \
+    -e "s|^\(\s*\[string\]\$Repo = \)\"[^\"]*\"|\1\"$GITHUB_REPO\"|" \
+    -e "s|Valheim-[0-9][0-9.]*\"|Valheim-$GAME_VERSION\"|" \
+    tools/frozen-client/windows/Setup-ValheimFrozen.ps1 > "$OUTPUT_DIR/Setup-ValheimFrozen.ps1"
 
 # Vortex zip
 VORTEX="$TEMP_DIR/Vortex/"

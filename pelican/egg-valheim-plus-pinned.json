@@ -1,0 +1,214 @@
+{
+    "_comment": "Based on the Valheim BepInEx egg from https://github.com/pelican-eggs/games-steamcmd (MIT).",
+    "meta": {
+        "version": "PTDL_v2",
+        "update_url": null
+    },
+    "exported_at": "2026-12-08T03:33:16+00:00",
+    "name": "Valheim BepInEx + ValheimPlus (pinned)",
+    "author": "noreply@github.com",
+    "description": "Valheim dedicated server with BepInExPack_Valheim and ValheimPlus pinned to fixed versions. The game doesn't update on restart unless Auto Update is 1. Source: https://github.com/Coreyeast/ValheimPlus/tree/main/pelican",
+    "features": [
+        "steam_disk_space"
+    ],
+    "docker_images": {
+        "ghcr.io/parkervcp/games:valheim": "ghcr.io/parkervcp/games:valheim"
+    },
+    "file_denylist": [],
+    "startup": "grep -q \"{{EXPECTED_BUILDID}}\" steamapps/appmanifest_896660.acf || echo \"WARNING: this Valheim server build is not {{EXPECTED_BUILDID}}, the build ValheimPlus {{VPLUS_VERSION}} is pinned to. Clients on another build cannot join.\"; export DOORSTOP_ENABLED=1; export DOORSTOP_TARGET_ASSEMBLY=./BepInEx/core/BepInEx.Preloader.dll; export LD_LIBRARY_PATH=\"./doorstop_libs:./linux64:$LD_LIBRARY_PATH\"; export LD_PRELOAD=\"libdoorstop_x64.so:$LD_PRELOAD\"; export LD_LIBRARY_PATH=\"./linux64:$LD_LIBRARY_PATH\"; export SteamAppId=892970; ./valheim_server.x86_64 -nographics -batchmode -name \"{{SERVER_NAME}}\" -port {{SERVER_PORT}} -world \"{{WORLD}}\" -password \"{{PASSWORD}}\" -public {{PUBLIC_SERVER}} -saveinterval {{BACKUP_INTERVAL}} -backups {{BACKUP_COUNT}} -backupshort {{BACKUP_SHORTTIME}} -backuplong {{BACKUP_LONGTIME}} $( [[ {{ENABLE_CROSSPLAY}} -eq 1 ]] && echo \" -crossplay \") > >(sed -uE \"{{CONSOLE_FILTER}}\")",
+    "config": {
+        "files": "{}",
+        "startup": "{\n    \"done\": \"Game server connected\"\n}",
+        "logs": "{}",
+        "stop": "^C"
+    },
+    "scripts": {
+        "installation": {
+            "script": "#!/bin/bash\n# Pelican egg install script: Valheim dedicated server, pinned BepInExPack_Valheim, pinned ValheimPlus.\n#\n# Runs on \"Reinstall\" and when the server is created. World saves (in .config/unity3d) and\n# BepInEx/config are never touched. Variables come from the egg:\n#   BEPINEX_VERSION        BepInExPack_Valheim version from Thunderstore, e.g. 5.4.2360\n#   VPLUS_REPO             GitHub repo with ValheimPlus releases, e.g. Coreyeast/ValheimPlus\n#   VPLUS_VERSION          ValheimPlus release tag, e.g. 10.4.1.0\n#   EXPECTED_BUILDID       Steam build of the dedicated server the mods are pinned to\n#   SRCDS_APPID            896660 (Valheim dedicated server)\n#   SKIP_GAME_INSTALL      1 to leave the game files alone and only (re)install the mods\n# SERVER_DIR defaults to /mnt/server, where Pelican mounts the server's files during install.\n\nset -euo pipefail\n\nSERVER_DIR=\"${SERVER_DIR:-/mnt/server}\"\nBEPINEX_VERSION=\"${BEPINEX_VERSION:-5.4.2360}\"\nVPLUS_REPO=\"${VPLUS_REPO:-Coreyeast/ValheimPlus}\"\nVPLUS_VERSION=\"${VPLUS_VERSION:-10.4.1.0}\"\nSRCDS_APPID=\"${SRCDS_APPID:-896660}\"\n\nsection() { echo \"-------------------------------------------------------\"; echo \"$1\"; echo \"-------------------------------------------------------\"; }\n\nif command -v apt >/dev/null 2>&1 && [ \"$(id -u)\" = \"0\" ]; then\n    apt -y update\n    apt -y --no-install-recommends --no-install-suggests install curl ca-certificates unzip\nfi\n\nmkdir -p \"$SERVER_DIR\"\ncd \"$SERVER_DIR\"\n\n# --- Game ----------------------------------------------------------------------------------------\nif [ \"${SKIP_GAME_INSTALL:-0}\" != \"1\" ]; then\n    section \"Installing the Valheim dedicated server with SteamCMD\"\n    : \"${STEAM_USER:=anonymous}\"\n    mkdir -p \"$SERVER_DIR/steamcmd\"\n    curl -fsSL https://steamcdn-a.akamaihd.net/client/installer/steamcmd_linux.tar.gz | tar -xz -C \"$SERVER_DIR/steamcmd\"\n    # SteamCMD fails otherwise for some reason, even running as root.\n    chown -R root:root /mnt 2>/dev/null || true\n    export HOME=\"$SERVER_DIR\"\n    # SteamCMD always installs Steam's current build. The startup check compares it with EXPECTED_BUILDID.\n    \"$SERVER_DIR/steamcmd/steamcmd.sh\" +force_install_dir \"$SERVER_DIR\" +login \"$STEAM_USER\" ${STEAM_PASS:-} ${STEAM_AUTH:-} +app_update \"$SRCDS_APPID\" +quit\n    mkdir -p \"$SERVER_DIR/.steam/sdk32\" \"$SERVER_DIR/.steam/sdk64\"\n    cp -v \"$SERVER_DIR/steamcmd/linux32/steamclient.so\" \"$SERVER_DIR/.steam/sdk32/steamclient.so\"\n    cp -v \"$SERVER_DIR/steamcmd/linux64/steamclient.so\" \"$SERVER_DIR/.steam/sdk64/steamclient.so\"\nelse\n    section \"Skipping the game install (SKIP_GAME_INSTALL=1)\"\nfi\n\ninstalled_build=$(grep -oP '\"buildid\"\\s+\"\\K[0-9]+' \"$SERVER_DIR/steamapps/appmanifest_${SRCDS_APPID}.acf\" 2>/dev/null || echo unknown)\necho \"Installed Valheim dedicated server build: $installed_build\"\nif [ -n \"${EXPECTED_BUILDID:-}\" ] && [ \"$installed_build\" != \"$EXPECTED_BUILDID\" ]; then\n    echo \"WARNING: expected build $EXPECTED_BUILDID. Steam has a newer Valheim than ValheimPlus $VPLUS_VERSION was made for.\"\nfi\n\n# --- BepInEx -------------------------------------------------------------------------------------\nsection \"Installing BepInExPack_Valheim $BEPINEX_VERSION\"\ntmp=$(mktemp -d)\ntrap 'rm -rf \"$tmp\"' EXIT\ncurl -fsSL -o \"$tmp/bepinex.zip\" \"https://thunderstore.io/package/download/denikson/BepInExPack_Valheim/${BEPINEX_VERSION}/\"\nunzip -q \"$tmp/bepinex.zip\" -d \"$tmp/bepinex\"\n# Keep the server's own BepInEx settings if it already has them.\nif [ -f \"$SERVER_DIR/BepInEx/config/BepInEx.cfg\" ]; then\n    rm -f \"$tmp/bepinex/BepInExPack_Valheim/BepInEx/config/BepInEx.cfg\"\nfi\ncp -r \"$tmp/bepinex/BepInExPack_Valheim/.\" \"$SERVER_DIR/\"\nchmod +x \"$SERVER_DIR/start_server_bepinex.sh\" \"$SERVER_DIR/start_game_bepinex.sh\" 2>/dev/null || true\nmkdir -p \"$SERVER_DIR/BepInEx/plugins\"\n\n# --- ValheimPlus ---------------------------------------------------------------------------------\nsection \"Installing ValheimPlus $VPLUS_VERSION from github.com/$VPLUS_REPO\"\ncurl -fsSL -o \"$tmp/ValheimPlus.dll\" \"https://github.com/${VPLUS_REPO}/releases/download/${VPLUS_VERSION}/ValheimPlus.dll\"\n# Remove any other copy (e.g. the renamed ValheimPlus<Owner>.dll) so only this version loads.\nfind \"$SERVER_DIR/BepInEx/plugins\" -maxdepth 2 -iname 'ValheimPlus*.dll' -delete\ncp \"$tmp/ValheimPlus.dll\" \"$SERVER_DIR/BepInEx/plugins/ValheimPlus.dll\"\necho \"$VPLUS_VERSION\" > \"$SERVER_DIR/BepInEx/plugins/ValheimPlus.version\"\n\nsection \"Installation completed: build $installed_build, BepInExPack $BEPINEX_VERSION, ValheimPlus $VPLUS_VERSION\"\n",
+            "container": "ghcr.io/parkervcp/installers:debian",
+            "entrypoint": "bash"
+        }
+    },
+    "variables": [
+        {
+            "name": "Auto Update",
+            "description": "0 = never update Valheim on restart (keeps the version ValheimPlus is pinned to). 1 = update to Steam's latest on every restart.",
+            "env_variable": "AUTO_UPDATE",
+            "default_value": "0",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": "boolean",
+            "field_type": "text"
+        },
+        {
+            "name": "Backup Count",
+            "description": "Sets how many automatic backups will be kept. The first is the 'short' backup length, and the rest are the 'long' backup length. When default values are used means one backup that is 2 hours old, and 3 backups that are 12 hours apart. Default: 4.",
+            "env_variable": "BACKUP_COUNT",
+            "default_value": "4",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": "required|numeric|min:0",
+            "field_type": "text"
+        },
+        {
+            "name": "Backup Interval",
+            "description": "Change how often the world will save in seconds. Default: 1800 (30 minutes).",
+            "env_variable": "BACKUP_INTERVAL",
+            "default_value": "1800",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": "required|numeric|min:0",
+            "field_type": "text"
+        },
+        {
+            "name": "Backup Longtime",
+            "description": "Sets the interval between the subsequent automatic backups in seconds. Default: 43200 (12 hours).",
+            "env_variable": "BACKUP_LONGTIME",
+            "default_value": "43200",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": "required|numeric|min:0",
+            "field_type": "text"
+        },
+        {
+            "name": "Backup Shorttime",
+            "description": "Sets the interval between the first automatic backups in seconds. Default: 7200 (2 hours).",
+            "env_variable": "BACKUP_SHORTTIME",
+            "default_value": "7200",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": "required|numeric|min:0",
+            "field_type": "text"
+        },
+        {
+            "name": "[System] Console Filter",
+            "description": "Remove unwanted outputs from the console.",
+            "env_variable": "CONSOLE_FILTER",
+            "default_value": "/^\\(Filename:.*Line:[[:space:]]+[[:digit:]]+\\)$/d; /^([[:space:]]+)?$/d",
+            "user_viewable": false,
+            "user_editable": false,
+            "rules": "string",
+            "field_type": "text"
+        },
+        {
+            "name": "Enable Crossplay",
+            "description": "Enable crossplay support",
+            "env_variable": "ENABLE_CROSSPLAY",
+            "default_value": "0",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": "boolean",
+            "field_type": "text"
+        },
+        {
+            "name": "[System] LD Library Path",
+            "description": "Required to load server libraries.",
+            "env_variable": "LD_LIBRARY_PATH",
+            "default_value": "./linux64",
+            "user_viewable": false,
+            "user_editable": false,
+            "rules": "required|string",
+            "field_type": "text"
+        },
+        {
+            "name": "Server Password",
+            "description": "Server password.",
+            "env_variable": "PASSWORD",
+            "default_value": "secret",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": "required|string|min:5|max:20",
+            "field_type": "text"
+        },
+        {
+            "name": "Public Server",
+            "description": "",
+            "env_variable": "PUBLIC_SERVER",
+            "default_value": "1",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": "boolean",
+            "field_type": "text"
+        },
+        {
+            "name": "Server Name",
+            "description": "Name that appears in server browser.",
+            "env_variable": "SERVER_NAME",
+            "default_value": "My Server",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": "required|string|max:60",
+            "field_type": "text"
+        },
+        {
+            "name": "[System] App ID",
+            "description": "Valheim steam app id for auto updates.",
+            "env_variable": "SRCDS_APPID",
+            "default_value": "896660",
+            "user_viewable": true,
+            "user_editable": false,
+            "rules": "nullable|numeric",
+            "field_type": "text"
+        },
+        {
+            "name": "World Name",
+            "description": "Name to load if switching between multiple saved worlds.",
+            "env_variable": "WORLD",
+            "default_value": "Dedicated",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": "required|string|max:20",
+            "field_type": "text"
+        },
+        {
+            "name": "BepInExPack Version",
+            "description": "BepInExPack_Valheim version from Thunderstore. Applied on Reinstall.",
+            "env_variable": "BEPINEX_VERSION",
+            "default_value": "5.4.2360",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": "required|string|max:20",
+            "field_type": "text"
+        },
+        {
+            "name": "ValheimPlus Repository",
+            "description": "GitHub repository (owner/name) the ValheimPlus release is downloaded from.",
+            "env_variable": "VPLUS_REPO",
+            "default_value": "Coreyeast/ValheimPlus",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": "required|string|max:100",
+            "field_type": "text"
+        },
+        {
+            "name": "ValheimPlus Version",
+            "description": "ValheimPlus release tag. Applied on Reinstall. Players need the same version.",
+            "env_variable": "VPLUS_VERSION",
+            "default_value": "10.4.1.0",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": "required|string|max:20",
+            "field_type": "text"
+        },
+        {
+            "name": "Expected Server Build",
+            "description": "Steam build ID of the dedicated server that ValheimPlus is pinned to. Startup warns if the installed build differs.",
+            "env_variable": "EXPECTED_BUILDID",
+            "default_value": "27032955",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": "nullable|string|max:20",
+            "field_type": "text"
+        },
+        {
+            "name": "Skip Game Install",
+            "description": "1 = Reinstall only refreshes BepInEx and ValheimPlus, and leaves the game files alone.",
+            "env_variable": "SKIP_GAME_INSTALL",
+            "default_value": "0",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": "required|boolean",
+            "field_type": "text"
+        }
+    ]
+}

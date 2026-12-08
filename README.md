@@ -5,6 +5,8 @@
 # ValheimPlus
 
 > **This fork** keeps ValheimPlus working with the latest Valheim (currently 1.0.32). It builds on [Grantapher/ValheimPlus](https://github.com/Grantapher/ValheimPlus), which kept the mod updated through Valheim 1.0.20. Releases are on [GitHub](https://github.com/Coreyeast/ValheimPlus/releases).
+>
+> **Joining our server from Windows?** Follow [FRIENDS_SETUP.md](FRIENDS_SETUP.md).
 
 A HarmonyX Mod aimed at improving the gameplay quality of Valheim. The mod includes several different main features that allow users to modify the stats of players, buildings and entities. V+ also offers players the ability to build and place objects with very high precision through a sophisticated system, as well as tweaking and modifying already placed objects with equal precision. The goal is to provide V+ as a base modification for Valheim to increase quality of life, tweak the game's difficulty, and in general, improve the player's experience. V+ also comes with a version and configuration control system for servers and users, enabling server owners to ensure that only players with the same configuration are able to join the server.
 
