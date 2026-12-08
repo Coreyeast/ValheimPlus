@@ -258,6 +258,8 @@ namespace ValheimPlus.GameClasses
             if (!Configuration.Current.Game.IsEnabled || !Configuration.Current.Game.disableFog) return;
             foreach (var gameObject in psystems)
             {
+                // The game skips destroyed or missing particle systems here too.
+                if (!gameObject) continue;
                 var componentInChildren = gameObject.GetComponentInChildren<MistEmitter>();
                 if (componentInChildren) componentInChildren.enabled = false;
             }

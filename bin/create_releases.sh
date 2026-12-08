@@ -2,7 +2,7 @@
 # run from the ValheimPlus repo root dir
 
 # Update this as necessary:
-BEPINEXPACK_VALHEIM_VERSION="5.4.2351"
+BEPINEXPACK_VALHEIM_VERSION="5.4.2360"
 
 # Constants:
 NUMERIC_VERSION=$(grep "public const string NumericVersion" ValheimPlus/ValheimPlus.cs | cut -f2 -d'"')
@@ -10,12 +10,14 @@ VERSION_EXTRA=$(grep "private const string VersionExtra" ValheimPlus/ValheimPlus
 VERSION="${NUMERIC_VERSION}${VERSION_EXTRA}"
 OUTPUT_DIR=$(realpath "release/$VERSION")
 TEMP_DIR=$(realpath "release/temp")
-VALHEIM_PLUS_DLL="ValheimPlus\bin\Debug\ValheimPlus.dll"
+VALHEIM_PLUS_DLL="ValheimPlus/bin/Release/ValheimPlus.dll"
+GITHUB_REPO=$(grep "internal const string GitHubRepo" ValheimPlus/ValheimPlus.cs | cut -f2 -d'"')
+GITHUB_OWNER="${GITHUB_REPO%%/*}"
 BEPINEXPACK_VALHEIM_TEMP_DIR="$TEMP_DIR/denikson-BepInExPack_Valheim"
 BEPINEXPACK_VALHEIM_DOWNLOAD_URL="https://gcdn.thunderstore.io/live/repository/packages/denikson-BepInExPack_Valheim-$BEPINEXPACK_VALHEIM_VERSION.zip"
 PLUGINS_DIR="$BEPINEXPACK_VALHEIM_TEMP_DIR/BepInExPack_Valheim/BepInEx/plugins"
 VALHEIM_PLUS_DLL_DESTINATION="$PLUGINS_DIR/ValheimPlus.dll"
-VALHEIM_PLUS_DLL_DESTINATION_RENAMED="$PLUGINS_DIR/ValheimPlusGrantapher.dll"
+VALHEIM_PLUS_DLL_DESTINATION_RENAMED="$PLUGINS_DIR/ValheimPlus${GITHUB_OWNER}.dll"
 YELLOW='\033[0;33m'
 RED='\033[0;31m'
 NC='\033[0m' # No Color
@@ -37,21 +39,16 @@ if [ ! -f "$RELEASE_NOTES" ]; then
     GAME_VERSION=$(grep "TargetGameVersion = new(" ValheimPlus/ValheimPlus.cs | sed -E 's/.*new\(([0-9]+), *([0-9]+), *([0-9]+)\).*/\1.\2.\3/')
     mkdir -p "release-notes"
     cat <<EOF > "$RELEASE_NOTES"
-# Other Links
-* [Thunderstore](https://valheim.thunderstore.io/package/Grantapher/ValheimPlus_Grantapher_Temporary/)
-* [Hexium](https://valheim.hexium.gg/mods/Grantapher/ValheimPlus_Grantapher_Temporary)
-* [Nexus](https://www.nexusmods.com/valheim/mods/2323)
+# Install
+
+See [\`INSTALL.md\`](https://github.com/$GITHUB_REPO/blob/main/INSTALL.md).
 
 # Patch Notes
 * TODO
 
-# Install
-
-See [\`INSTALL.md\`](https://github.com/Grantapher/ValheimPlus/blob/main/INSTALL.md). Will update as needed, so join [the discord](https://discord.gg/WU69A2JTcn) if you have issues. Also open to PRs updating this.
-
 # Troubleshooting
 
-See [\`TROUBLESHOOTING.md\`](https://github.com/Grantapher/ValheimPlus/blob/main/TROUBLESHOOTING.md). Will update as needed, so join [the discord](https://discord.gg/WU69A2JTcn) if you have issues. Also open to PRs updating this.
+See [\`TROUBLESHOOTING.md\`](https://github.com/$GITHUB_REPO/blob/main/TROUBLESHOOTING.md). Report problems at https://github.com/$GITHUB_REPO/issues.
 
 # Compatibility
 * ✅ - \`Valheim $GAME_VERSION\` + \`BepInExPack_Valheim $BEPINEXPACK_VALHEIM_VERSION\` + \`ValheimPlus $VERSION\`
@@ -64,23 +61,16 @@ EOF
     echo -e "${YELLOW}Created $RELEASE_NOTES. Fill in the TODOs (and add a '# Contributors' section if needed) before publishing.${NC}"
 fi
 
-# Build the solution (not the project; the project alone fails its post-build step).
-VSWHERE="/c/Program Files (x86)/Microsoft Visual Studio/Installer/vswhere.exe"
-MSBUILD=$("$VSWHERE" -latest -requires Microsoft.Component.MSBuild -find 'MSBuild\**\Bin\MSBuild.exe' | head -n 1 | tr -d '\r')
-if [ -z "$MSBUILD" ]; then
-    echo -e "${RED}Couldn't find MSBuild through vswhere.${NC}" 1>&2
-    exit 1
-fi
+# Build with the .NET SDK (works on Windows, Linux and macOS).
 echo "Building ValheimPlus..."
-if ! "$MSBUILD" ValheimPlus.sln -t:Build -p:Configuration=Debug -v:minimal -nologo; then
+if ! dotnet build ValheimPlus/ValheimPlus.csproj -c Release -v:minimal -nologo; then
     echo -e "${RED}Build failed.${NC}" 1>&2
     exit 1
 fi
 
 # Catch a stale build before packaging it.
-DLL_VERSION=$(powershell.exe -NoProfile -Command "(Get-Item '$VALHEIM_PLUS_DLL').VersionInfo.ProductVersion" | tr -d '\r')
-if [ "$DLL_VERSION" != "$VERSION" ]; then
-    echo -e "${RED}ValheimPlus.dll is version '$DLL_VERSION', expected '$VERSION'. Rebuild first.${NC}" 1>&2
+if ! strings -e l "$VALHEIM_PLUS_DLL" | grep -qx "$VERSION"; then
+    echo -e "${RED}ValheimPlus.dll is not version '$VERSION'. Rebuild first.${NC}" 1>&2
     exit 1
 fi
 
@@ -179,10 +169,10 @@ cp "$VALHEIM_PLUS_DLL" "$THUNDERSTORE_PLUGINS"
 
 cat <<EOF > "$THUNDERSTORE/manifest.json"
 {
-    "name": "ValheimPlus_Grantapher_Temporary",
+    "name": "ValheimPlus_${GITHUB_OWNER}",
     "version_number": "$(echo "$NUMERIC_VERSION" | cut -d'.' -f1-3)",
-    "website_url": "https://discord.gg/WU69A2JTcn",
-    "description": "A (not so) temporary Valheim Plus fork. Provides many configurable game tweaks.",
+    "website_url": "https://github.com/$GITHUB_REPO",
+    "description": "Valheim Plus fork kept up to date with the latest Valheim. Provides many configurable game tweaks.",
     "dependencies": [
         "denikson-BepInExPack_Valheim-$BEPINEXPACK_VALHEIM_VERSION"
     ]

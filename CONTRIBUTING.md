@@ -1,17 +1,17 @@
 # Contributing to ValheimPlus
 
 ## How to setup your environment for V+ development
-How to setup the development enviroment to compile ValheimPlus yourself.
+How to setup the development environment to compile ValheimPlus yourself. This works on Windows, Linux and macOS.
 
-1. Download the [BepInEx for Valheim package](https://valheim.thunderstore.io/package/download/denikson/BepInExPack_Valheim/5.4.2351/).
-   - Extract zip contents and copy the contents inside `/BepInExPack_Valheim/` and paste them in your Valheim root folder and overwrite every file when asked.
-   - This package sets up your Valheim game with BepInEx configurations specifically for mod devs. Created by [BepInEx](https://github.com/BepInEx).
-1. Download the [AssemblyPublicizer package](https://mega.nz/file/oQxEjCJI#_XPXEjwLfv9zpcF2HRakYzepMwaUXflA9txxhx4tACA).
-   - This package has a tool that you'll use to create publicized versions of the `assembly_*.dll` files for your local development.
-   - Repo: https://github.com/MrPurple6411/Bepinex-Tools/releases/tag/1.0.0-Publicizer by [MrPurple6411](https://github.com/MrPurple6411).
-1. Drag and drop all `assembly_*.dll` files from "\Valheim\valheim_Data\Managed\" folder onto "AssemblyPublicizer.exe". This will create a new folder called "/publicized_assemblies/".
-1. Define Environment Variable `VALHEIM_INSTALL` with path to Valheim Install Directory  
-   - example: `setx VALHEIM_INSTALL "C:\Program Files\Steam\steamapps\common\Valheim" /M`
+1. Install the [.NET SDK](https://dotnet.microsoft.com/download) 8.0 or newer (on Fedora: `sudo dnf install dotnet-sdk-8.0`).
+1. Install the [BepInEx for Valheim package](https://valheim.thunderstore.io/package/denikson/BepInExPack_Valheim/) (version `5.4.2360`) into your Valheim folder, or run `bin/setup_dev_env.sh`, which does it for you.
+1. Set the `VALHEIM_INSTALL` environment variable to your Valheim folder (the one holding `valheim_Data`).
+   - Linux/macOS: add `export VALHEIM_INSTALL="/path/to/steamapps/common/Valheim"` to `~/.bashrc`
+   - Windows: `setx VALHEIM_INSTALL "C:\Program Files\Steam\steamapps\common\Valheim" /M`
+1. Build: `dotnet build ValheimPlus/ValheimPlus.csproj -c Release`
+   - The game's `assembly_*.dll` files are publicized during the build, so private game members can be used. No separate publicizer tool is needed.
+   - The plugin is copied to `$VALHEIM_INSTALL/BepInEx/plugins`. To also copy it to a dedicated server, set `VALHEIM_SERVER_PLUGINS` to that server's `BepInEx/plugins` folder.
+1. On Linux, start the game with BepInEx through `start_game_bepinex.sh` (Steam launch options: `./start_game_bepinex.sh %command%`), and a dedicated server through `start_server_bepinex.sh`.
 
 ## V+ Conventions
 ### C#

@@ -1,11 +1,36 @@
 # Changelog
 
 Notable changes to ValheimPlus, newest first. Each entry mirrors the patch notes
-from its [GitHub release](https://github.com/Grantapher/ValheimPlus/releases).
+from its [GitHub release](https://github.com/Coreyeast/ValheimPlus/releases). Releases up to
+`10.4.0.0` come from [Grantapher/ValheimPlus](https://github.com/Grantapher/ValheimPlus/releases).
 
 Releases before `0.10.0.0` targeted Valheim versions that are no longer
 compatible; see the [release archive](https://github.com/Grantapher/ValheimPlus/releases)
 for those notes.
+
+
+## 10.4.1.0 - Valheim 1.0.32 Compatibility
+
+_Released 2026-12-08_
+
+### Patch Notes
+
+* Support for Valheim 1.0.32 (network version 42) and `BepInExPack_Valheim 5.4.2360`.
+* Fixes an error with `Game.disableFog` when the game passes a missing particle system while switching environments.
+* No longer reports a newer version when the update check can't reach GitHub.
+* Builds with the .NET SDK (`dotnet build`) on Windows, Linux and macOS. Game assemblies are publicized during the build, so the separate AssemblyPublicizer step is gone.
+* Update checks, links and the title-screen tag now point at this fork, [Coreyeast/ValheimPlus](https://github.com/Coreyeast/ValheimPlus).
+
+### Compatibility
+
+* ✅ - `Valheim 1.0.32 (n-42)` + `BepInExPack_Valheim 5.4.2360` + `ValheimPlus 10.4.1.0`
+* ⛔️ - Anything else
+
+### Detailed Patch Notes
+
+* Checked against every Valheim change from 1.0.21 to 1.0.32 that touches code ValheimPlus patches: fall damage after the 1.0.21 landing fix, weather particles, portals and the 8 second teleport, auto repair with the newly repairable items, crafting from chests around the reworked Forge of Potential, monster AI, the new accessibility brightness setting and the settings menu.
+    * All 209 patch targets resolve, and all 52 transpilers apply with every feature enabled.
+    * `Brightness` stacks with the game's new "Brighten dark environment" setting.
 
 
 ## 10.4.0.0 - Map Pin Sharing, Adrenaline Settings and Deep North Additions

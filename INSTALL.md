@@ -1,18 +1,17 @@
 # Installation Instructions
 
 ## Useful Links
-*These are the links of the temporary home of the mod while the mod owners are unable to update the official repo.*
-* [Latest Release on Github](https://github.com/Grantapher/ValheimPlus/releases/latest)
-* [Mod on Thunderstore](https://valheim.thunderstore.io/package/Grantapher/ValheimPlus_Grantapher_Temporary/)
-* [Mod on Nexus](https://www.nexusmods.com/valheim/mods/2323)
+*This fork keeps ValheimPlus working with the latest Valheim. It is released on GitHub only.*
+* [Latest Release on Github](https://github.com/Coreyeast/ValheimPlus/releases/latest)
+* Earlier releases, up to `10.4.0.0`: [Grantapher/ValheimPlus](https://github.com/Grantapher/ValheimPlus/releases)
 
 ## Client - Automatic Installation
 
 If you want to avoid the headache of manual installation at the cost of downloading a mod manager, I recommend [r2modman](https://valheim.thunderstore.io/package/ebkr/r2modman/), since it will automatically bundle the mod dependency for this mod.
 
 1. Install [r2modman](https://valheim.thunderstore.io/package/ebkr/r2modman/).
-2. Select Valheim, select a profile, go to the "online" mods tab, and search "`ValheimPlus_Grantapher_Temporary`"
-3. Click it, click "Download", select the latest version, start the game, [verify the title screen](#verify-the-installation), and then quit the game.
+2. Download `Thunderstore.zip` from [the latest GitHub release](https://github.com/Coreyeast/ValheimPlus/releases/latest).
+3. Select Valheim, select a profile, then use "Settings" -> "Import local mod" and pick `Thunderstore.zip`. Disable any other ValheimPlus in the profile. Start the game, [verify the title screen](#verify-the-installation), and then quit the game.
     * This will generate a configuration file for you.
 4. Configure the mod options, see the [configuring](#configuration) section below.
 5. Start the game again, this time for real!
@@ -25,13 +24,13 @@ If any of these sections don't apply to you, skip them.
 #### Hosted Server
 If your server host automatically installs ValheimPlus for you, there is a chance it is installing the wrong version, which is broken with the current Valheim game. In this case, choose one of the installation ZIPs with `Renamed` in the filename.
 
-The only difference is that the mod file has a different filename `ValheimPlusGrantapher.dll`, this is so that it doesn't get overwritten by your server host when it overwrites `ValheimPlus.dll`. Upon loading mods, BepInEx will recognize the two mods are the same and select the one with the newest version (`ValheimPlusGrantapher.dll`).
+The only difference is that the mod file has a different filename `ValheimPlusCoreyeast.dll`, this is so that it doesn't get overwritten by your server host when it overwrites `ValheimPlus.dll`. Upon loading mods, BepInEx will recognize the two mods are the same and select the one with the newest version (`ValheimPlusCoreyeast.dll`).
 
 #### Unix
 If you are running the game on Unix, your installation comes with two extra files compared to its Windows counterparts. For details on the additional steps you need to take, search for the text "`Configuration (Linux`" on the [BepInExPack_Valheim page](https://valheim.thunderstore.io/package/denikson/BepInExPack_Valheim/).
 
 ### General Instructions
-1. Download the appropriate archive from [the latest github release](https://github.com/Grantapher/ValheimPlus/releases/latest).
+1. Download the appropriate archive from [the latest github release](https://github.com/Coreyeast/ValheimPlus/releases/latest).
 2. Locate your game folder manually or start your Steam client and right-click the Valheim game. You can then right click the game in your library and select `Manage -> browse local files` for Steam to open your game folder.
 
     ![Browse Local Files Image](./resources/images/nav_steam_local_files.png)
@@ -47,14 +46,14 @@ The title screen and logs will *mostly* verify that the mod is working before yo
 ### Current Version Information
 
 In the current mod release, you should have the following versions:
-* Valheim version `1.0.20 (n-41)`
-* BepInEx version `5.4.23.5`
-  * `BepInExPack_Valheim` version `5.4.2351`
+* Valheim version `1.0.32 (n-42)`
+* BepInEx version `5.4.23.6`
+  * `BepInExPack_Valheim` version `5.4.2360`
     * This can be verified via logs only.
     * All the GitHub releases come with this version bundled.
     * Thunderstore supports having this dependency and installing it for you via a mod manager.
-* ValheimPlus version `10.4.0.0`
-  * `(Grantapher)` will be appended to the title screen (not the log) to signify that it is not the official mod.
+* ValheimPlus version `10.4.1.0`
+  * `(Coreyeast)` will be appended to the title screen (not the log) to signify that it is not the official mod.
 
 For more info on compatibility of various V+ and Valheim versions, check out [COMPATIBILITY.md](COMPATIBILITY.md).
 

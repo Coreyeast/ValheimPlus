@@ -1,8 +1,10 @@
 <p align="center">
-  <img src="https://raw.githubusercontent.com/grantapher/ValheimPlus/main/logo.png" alt="ValheimPlus Logo"/>
+  <img src="https://raw.githubusercontent.com/Coreyeast/ValheimPlus/main/logo.png" alt="ValheimPlus Logo"/>
 </p>
 
 # ValheimPlus
+
+> **This fork** keeps ValheimPlus working with the latest Valheim (currently 1.0.32). It builds on [Grantapher/ValheimPlus](https://github.com/Grantapher/ValheimPlus), which kept the mod updated through Valheim 1.0.20. Releases are on [GitHub](https://github.com/Coreyeast/ValheimPlus/releases).
 
 A HarmonyX Mod aimed at improving the gameplay quality of Valheim. The mod includes several different main features that allow users to modify the stats of players, buildings and entities. V+ also offers players the ability to build and place objects with very high precision through a sophisticated system, as well as tweaking and modifying already placed objects with equal precision. The goal is to provide V+ as a base modification for Valheim to increase quality of life, tweak the game's difficulty, and in general, improve the player's experience. V+ also comes with a version and configuration control system for servers and users, enabling server owners to ensure that only players with the same configuration are able to join the server.
 
@@ -398,7 +400,7 @@ _These are the `Kiln`, `Smelter` and `Furnace` config sections respectively._
 Both the game and the server should have this mod installed to prevent all kinds of different issues.
 If you have the mod installed and then have friends join over steam they should have the mod as well.
 
-Installation instructions for every supported variant — mod manager, manual, client and dedicated server, on Windows and Unix — can be found in [INSTALL.md](https://github.com/Grantapher/ValheimPlus/blob/main/INSTALL.md).
+Installation instructions for every supported variant — mod manager, manual, client and dedicated server, on Windows and Unix — can be found in [INSTALL.md](https://github.com/Coreyeast/ValheimPlus/blob/main/INSTALL.md).
 
 **Please read the section about Server Config & Version Control (About Version Enforcement) below.**
 
@@ -408,7 +410,7 @@ Game updates are unlikely to do more than partially break specific features of V
 In case you encounter any issues, use Steam's verify integrity feature and wait for it to download/update all files.
 This should resolve any issues related. If you continue to have issues, contact the help channel in [our discord server](https://discord.gg/WU69A2JTcn).
 
-For which mod versions work with which game versions, see [COMPATIBILITY.md](https://github.com/Grantapher/ValheimPlus/blob/main/COMPATIBILITY.md).
+For which mod versions work with which game versions, see [COMPATIBILITY.md](https://github.com/Coreyeast/ValheimPlus/blob/main/COMPATIBILITY.md).
 
 # Server Config & Version Control (About Version Enforcement)
 
@@ -437,14 +439,15 @@ When hosting for other players over steam, every player will need v+ and they wi
 
 We have several different channels including a showcase channel and alpha testing system, allowing players to always get the newest versions available to test out. Click the logo below to join.
 
-[![ValheimPlus Icon](https://raw.githubusercontent.com/grantapher/ValheimPlus/main/ico.png)](https://discord.gg/WU69A2JTcn)
+[![ValheimPlus Icon](https://raw.githubusercontent.com/Coreyeast/ValheimPlus/main/ico.png)](https://discord.gg/WU69A2JTcn)
 
 # Contributing to ValheimPlus
 
-Please see [CONTRIBUTING.md](https://github.com/Grantapher/ValheimPlus/blob/main/CONTRIBUTING.md) for details on compiling V+ for development and contributing to the project.
+Please see [CONTRIBUTING.md](https://github.com/Coreyeast/ValheimPlus/blob/main/CONTRIBUTING.md) for details on compiling V+ for development and contributing to the project.
 
 # Credits
 
+- Grantapher - https://github.com/Grantapher (maintained the ValheimPlus fork this one is based on)
 - Kevin 'nx#8830' J.- https://github.com/nxPublic
 - Miguel 'Mixone' T. - https://github.com/Mixone-FinallyHere
 - Lilian 'healiha' C. - https://github.com/healiha

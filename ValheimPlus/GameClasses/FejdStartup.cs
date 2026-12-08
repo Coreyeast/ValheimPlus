@@ -35,7 +35,7 @@ namespace ValheimPlus.GameClasses
             // version text for bottom right of startup
             __instance.m_versionLabel.fontSize = 14;
             __instance.m_versionLabel.GetComponent<RectTransform>().sizeDelta = new Vector2(900, 30);
-            __instance.m_versionLabel.text += "\nValheimPlus " + ValheimPlusPlugin.FullVersion + " (Grantapher)";
+            __instance.m_versionLabel.text += "\nValheimPlus " + ValheimPlusPlugin.FullVersion + " (" + ValheimPlusPlugin.GitHubRepo.Split('/')[0] + ")";
 
             ValheimPlusPlugin.Logger.LogDebug($"Version text: \"{__instance.m_versionLabel.text}\"".Replace("\n", ", "));
         }

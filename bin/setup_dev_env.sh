@@ -2,7 +2,7 @@
 # run from the ValheimPlus repo root dir
 
 # Update this as necessary:
-BEPINEXPACK_VALHEIM_VERSION="5.4.2351"
+BEPINEXPACK_VALHEIM_VERSION="5.4.2360"
 
 # Constants
 TEMP_DIR="temp"
@@ -12,9 +12,6 @@ BEPINEXPACK_VALHEIM_ZIP_FILE="$TEMP_DIR/denikson-BepInExPack_Valheim.zip"
 BEPINEXPACK_VALHEIM_TEMP_DIR="$TEMP_DIR/denikson-BepInExPack_Valheim"
 BEPINEXPACK_VALHEIM_CONTENT_DIR="$BEPINEXPACK_VALHEIM_TEMP_DIR/BepInExPack_Valheim"
 
-ASSEMBLY_PUBLICIZER_DOWNLOAD_URL="https://github.com/CabbageCrow/AssemblyPublicizer/releases/download/v1.1.0/AssemblyPublicizer.zip"
-ASSEMBLY_PUBLICIZER_ZIP_FILE="$TEMP_DIR/AssemblyPublicizer.zip"
-ASSEMBLY_PUBLICIZER_TEMP_DIR="$TEMP_DIR/AssemblyPublicizer"
 
 YELLOW='\033[0;33m'
 RED='\033[0;31m'
@@ -50,27 +47,14 @@ if [ $? -ne 0 ]; then
 fi
 
 unzip -q "$BEPINEXPACK_VALHEIM_ZIP_FILE" -d "$BEPINEXPACK_VALHEIM_TEMP_DIR"
-rm "$BEPINEXPACK_VALHEIM_ZIP_FILE" # todo remove
+rm "$BEPINEXPACK_VALHEIM_ZIP_FILE"
 
 # copy bepinex pack to valheim install
-cp -r "$BEPINEXPACK_VALHEIM_CONTENT_DIR/"* "$VALHEIM_INSTALL"
+cp -r "$BEPINEXPACK_VALHEIM_CONTENT_DIR/." "$VALHEIM_INSTALL"
+chmod +x "$VALHEIM_INSTALL/start_game_bepinex.sh" "$VALHEIM_INSTALL/start_server_bepinex.sh" 2>/dev/null
+mkdir -p "$VALHEIM_INSTALL/BepInEx/plugins"
 
-# Download AssemblyPublicizer
-curl -Lfso "$ASSEMBLY_PUBLICIZER_ZIP_FILE" "$ASSEMBLY_PUBLICIZER_DOWNLOAD_URL"
-if [ $? -ne 0 ]; then
-    echo -e "${RED}Couldn't download AssemblyPublicizer${NC}" 1>&2
-    exit 1
-fi
-
-unzip -q "$ASSEMBLY_PUBLICIZER_ZIP_FILE" -d "$ASSEMBLY_PUBLICIZER_TEMP_DIR"
-rm "$ASSEMBLY_PUBLICIZER_ZIP_FILE" # todo remove
-
-# run it on all `assembly_*.dll` files from "\Valheim\valheim_Data\Managed"
-# This will create a new folder called "/publicized_assemblies/".
-ASSEMBLY_PUBLICIZER_EXE=$(realpath "$ASSEMBLY_PUBLICIZER_TEMP_DIR/AssemblyPublicizer/AssemblyPublicizer.exe")
-( \
-    cd "$VALHEIM_INSTALL/valheim_Data/Managed/" \
-        && find . -maxdepth 1 -type f | grep -e "assembly_.*\.dll" | xargs -d'\n' -n1 "$ASSEMBLY_PUBLICIZER_EXE" \
-)
+# Game assemblies are publicized during `dotnet build` (BepInEx.AssemblyPublicizer.MSBuild), so nothing more to do.
+echo "BepInExPack_Valheim $BEPINEXPACK_VALHEIM_VERSION installed. Build with: dotnet build ValheimPlus/ValheimPlus.csproj"
 
 rm -rf "$TEMP_DIR"
